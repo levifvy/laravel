@@ -23,7 +23,16 @@ Alpine.data('teamPicker', ({ selected = [], names = '', replace = false, exclude
             const words = plain(this.query).split(/\s+/).filter(Boolean);
             const taken = [...exclude, ...this.chosen.map((team) => team.id)];
 
-            return options.filter((team) => !taken.includes(team.id) && words.every((word) => plain(`${team.name} ${team.detail}`).includes(word))).slice(0, 30);
+            // Enter adds the first one, so the closest names go first: "Inter" before "Comercio Internacional"
+            const text = words.join(' ');
+            const rank = ({ name }) => {
+                const key = plain(name);
+
+                return [key === text, key.startsWith(text), ` ${key}`.includes(` ${text}`), key.includes(text), true].indexOf(true);
+            };
+
+            return options.filter((team) => !taken.includes(team.id) && words.every((word) => plain(`${team.name} ${team.detail}`).includes(word)))
+                .sort((a, b) => rank(a) - rank(b)).slice(0, 30);
         },
         get total() {
             return this.chosen.length + lines(this.names).length;
