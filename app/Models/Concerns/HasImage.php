@@ -32,7 +32,7 @@ trait HasImage
         $old = $this->image;
 
         if ($file = $request->file('image')) {
-            $this->image = $file->store('images/' . $this->getTable(), 'local');
+            $this->image = $file->store('images/' . $this->getTable());
         } elseif ($request->boolean('remove_image')) {
             $this->image = null;
         }
@@ -52,7 +52,7 @@ trait HasImage
     private function deleteImageFile(?string $path): void
     {
         if ($path) {
-            DB::afterCommit(fn () => Storage::disk('local')->delete($path));
+            DB::afterCommit(fn () => Storage::disk()->delete($path));
         }
     }
 }

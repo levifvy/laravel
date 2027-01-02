@@ -52,7 +52,7 @@ La interfaz está en inglés.
 | --- | --- |
 | Servidor | PHP 8.4 o posterior, Laravel 13, Laravel Sanctum |
 | Interfaz | Blade, Tailwind CSS 4, Alpine.js, Vite 8 |
-| Base de datos | MySQL 8.4, MariaDB 10.11 o SQLite |
+| Base de datos | MySQL 8.4, PostgreSQL 17 o SQLite |
 | Calidad | PHPUnit 13, Laravel Pint, GitHub Actions |
 
 ## Instalación
@@ -250,25 +250,32 @@ Se aceptan JPG, PNG y WebP. El navegador las reduce a 800 píxeles antes de envi
 
 ## Despliegue
 
-El plan gratuito de [alwaysdata](https://www.alwaysdata.com/es/) sirve para un uso personal, sin ánimo de lucro: incluye PHP, MariaDB, HTTPS y un disco de 1 GB que conserva las imágenes subidas. Hay que entrar en su panel al menos cada 120 días para que no suspendan la cuenta.
+`render.yaml` publica la aplicación con los planes gratuitos de [Render](https://render.com/docs/free), que la ejecuta, y [Neon](https://neon.com/docs/introduction/plans), que guarda la base de datos y las imágenes.
 
-La primera vez, en el panel de alwaysdata:
+1. En Neon, crea un proyecto en la región **AWS Europe Central 1 (Frankfurt)**. Crea en él un *bucket* privado para las imágenes y una credencial de almacenamiento con permiso de lectura y escritura.
+2. En Render, elige **New > Blueprint** y este repositorio. Rellena los valores que pide:
 
-1. En **Environment > PHP**, elige PHP 8.4 o posterior.
-2. En **Databases > MySQL**, crea la base de datos `CUENTA_football` y da todos los permisos a su usuario.
-3. En **Remote access > SSH/SFTP**, permite entrar con contraseña o añade tu clave pública.
-4. Entra por SSH e instala la aplicación. El script pide los datos de la base de datos y los guarda solo en el `.env` del servidor:
+   | Variable | Valor |
+   | --- | --- |
+   | `DB_URL` | Cadena de conexión de Neon, sin *connection pooling* |
+   | `AWS_ENDPOINT` | Dirección del almacenamiento de Neon |
+   | `AWS_BUCKET` | Nombre del *bucket* |
+   | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Credencial de almacenamiento |
 
-   ```bash
-   ssh CUENTA@ssh-CUENTA.alwaysdata.net
-   git clone --depth 1 https://github.com/levifvy/Pitch_Bracket_Football.git football
-   cd football
-   bash scripts/deploy-alwaysdata.sh
+3. Regístrate en la web publicada. Para ser administrador, ejecuta en el **SQL Editor** de Neon:
+
+   ```sql
+   UPDATE users SET is_admin = true WHERE email = 'correo@ejemplo.com';
    ```
 
-5. En **Web > Sites**, crea un sitio de tipo PHP con la dirección `CUENTA.alwaysdata.net` y el directorio raíz `/football/public/`. En su pestaña **SSL**, marca **Force HTTPS**.
+Cada cambio que llega a `main` se publica solo cuando pasan las pruebas. Al arrancar se ejecutan las migraciones pendientes, que conservan los datos.
 
-Para publicar los cambios que lleguen a `main`, vuelve a ejecutar `bash scripts/deploy-alwaysdata.sh` en la carpeta `football` del servidor. Conserva los datos y las imágenes.
+Ten en cuenta los límites gratuitos:
+
+- Tras 15 minutos sin visitas, la aplicación se detiene. La siguiente visita tarda alrededor de un minuto.
+- Render permite 750 horas al mes entre todos los servicios gratuitos de la cuenta.
+- Neon ofrece 1 GB para la base de datos y 5 GB para las imágenes, y puede borrar los proyectos que pasen más de 90 días sin actividad.
+- `MAIL_MAILER=log` no envía correos: ni los del formulario de contacto ni los de recuperación de contraseña. Para enviarlos, configura las variables `MAIL_*` con un servidor que acepte el puerto 2525, porque Render bloquea los puertos 25, 465 y 587.
 
 ## Desarrollo
 

@@ -53,7 +53,11 @@ return [
             'url' => env('AWS_URL'),
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
-            'throw' => false,
+            // Other providers don't always accept the checksums that only Amazon requires
+            'request_checksum_calculation' => 'when_required',
+            'response_checksum_validation' => 'when_required',
+            // Otherwise, a picture that couldn't be saved would look as if it had been
+            'throw' => true,
         ],
 
     ],

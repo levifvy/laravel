@@ -29,7 +29,7 @@ class SearchController extends Controller
                     ->where(fn ($query) => $query
                         ->whereHas('team1', fn ($team) => $team->search($q))
                         ->orWhereHas('team2', fn ($team) => $team->search($q))
-                        ->orWhere('venue', 'like', "%$q%"))
+                        ->orWhereLike('venue', "%$q%"))
                     ->latest('game_date')->take($limit)->get();
             }
         }
