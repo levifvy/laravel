@@ -5,6 +5,20 @@ import Alpine from 'alpinejs';
 window.Alpine = Alpine;
 
 const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+// Same, with the punctuation as spaces: "Saint-Germain" has two words
+const spaced = (text) => plain(text).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+// How far a name is from the words of a search, from 0 when it is the same
+const distance = (name, words) => {
+    const key = spaced(name);
+    const text = spaced(words.join(' '));
+    if (key === text) return 0;
+    if (key.startsWith(text)) return 1;
+    if (` ${key}`.includes(` ${text}`)) return 2;
+
+    // Word by word. One that is not in the name, only in the detail, counts more than all the others together
+    return text.split(' ').reduce((sum, word, i, all) => sum + (` ${key}`.includes(` ${word}`) ? 0 : key.includes(word) ? 1 : all.length + 1), 3);
+};
 
 // Chooses among the teams listed once in the page. In the forms of the championships there is also a
 // box with the names of new teams, some of them suggested
@@ -23,7 +37,14 @@ Alpine.data('teamPicker', ({ selected = [], names = '', replace = false, exclude
             const words = plain(this.query).split(/\s+/).filter(Boolean);
             const taken = [...exclude, ...this.chosen.map((team) => team.id)];
 
-            return options.filter((team) => !taken.includes(team.id) && words.every((word) => plain(`${team.name} ${team.detail}`).includes(word))).slice(0, 30);
+            const found = options.filter((team) => !taken.includes(team.id) && words.every((word) => plain(`${team.name} ${team.detail}`).includes(word)));
+            if (!words.length) return found.slice(0, 30);
+
+            // Enter adds the first one, so the closest names go first: "Inter" before "Comercio Internacional"
+            const ranked = [];
+            found.forEach((team) => (ranked[distance(team.name, words)] ??= []).push(team));
+
+            return ranked.flat().slice(0, 30);
         },
         get total() {
             return this.chosen.length + lines(this.names).length;
