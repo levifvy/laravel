@@ -20,9 +20,9 @@ class ImageController extends Controller
 
     private function send(?string $path, string $visibility)
     {
-        abort_unless($path && Storage::disk('local')->exists($path), 404);
+        abort_unless($path && Storage::disk()->exists($path), 404);
 
-        return Storage::disk('local')->response($path, null, [
+        return Storage::disk()->response($path, null, [
             'Cache-Control' => "$visibility, max-age=31536000, immutable",
             'X-Content-Type-Options' => 'nosniff',
         ]);

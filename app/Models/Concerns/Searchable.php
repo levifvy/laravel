@@ -17,7 +17,7 @@ trait Searchable
         foreach (preg_split('/\s+/', (string) $text, -1, PREG_SPLIT_NO_EMPTY) as $word) {
             $query->where(function ($query) use ($word) {
                 foreach (static::SEARCHABLE as $column) {
-                    $query->orWhere($query->qualifyColumn($column), 'like', "%$word%");
+                    $query->orWhereLike($query->qualifyColumn($column), "%$word%");
                 }
             });
         }

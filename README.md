@@ -21,6 +21,7 @@ La interfaz está en inglés.
 - [Puntuación](#puntuación)
 - [Imágenes](#imágenes)
 - [API de noticias](#api-de-noticias)
+- [Despliegue](#despliegue)
 - [Desarrollo](#desarrollo)
 - [Estructura del proyecto](#estructura-del-proyecto)
 - [Licencia](#licencia)
@@ -51,7 +52,7 @@ La interfaz está en inglés.
 | --- | --- |
 | Servidor | PHP 8.4 o posterior, Laravel 13, Laravel Sanctum |
 | Interfaz | Blade, Tailwind CSS 4, Alpine.js, Vite 8 |
-| Base de datos | MySQL 8.4 o SQLite |
+| Base de datos | MySQL 8.4, PostgreSQL 17 o SQLite |
 | Calidad | PHPUnit 13, Laravel Pint, GitHub Actions |
 
 ## Instalación
@@ -108,7 +109,7 @@ Estas son las variables de `.env` que conviene revisar:
 
 La dirección que recibe los mensajes de contacto se define en `app/Http/Controllers/ContactUsController.php`. Cámbiala si despliegas tu propia copia.
 
-En producción, usa `APP_ENV=production` y `APP_DEBUG=false`.
+En producción, usa `APP_ENV=production` y `APP_DEBUG=false`. La aplicación solo responde en el dominio de `APP_URL` y sus subdominios.
 
 ## Permisos
 
@@ -246,6 +247,35 @@ Se aceptan JPG, PNG y WebP. El navegador las reduce a 800 píxeles antes de envi
 | `source` | Sí | Texto, hasta 255 caracteres |
 | `url` | Sí | URL que no se haya publicado antes |
 | `published_at` | No | Fecha |
+
+## Despliegue
+
+`render.yaml` publica la aplicación con los planes gratuitos de [Render](https://render.com/docs/free), que la ejecuta, y [Neon](https://neon.com/docs/introduction/plans), que guarda la base de datos y las imágenes.
+
+1. En Neon, crea un proyecto en la región **AWS Europe Central 1 (Frankfurt)**. Crea en él un *bucket* privado para las imágenes y una credencial de almacenamiento con permiso de lectura y escritura.
+2. En Render, elige **New > Blueprint** y este repositorio. Rellena los valores que pide:
+
+   | Variable | Valor |
+   | --- | --- |
+   | `DB_URL` | Cadena de conexión de Neon, sin *connection pooling* |
+   | `AWS_ENDPOINT` | Dirección del almacenamiento de Neon |
+   | `AWS_BUCKET` | Nombre del *bucket* |
+   | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Credencial de almacenamiento |
+
+3. Regístrate en la web publicada. Para ser administrador, ejecuta en el **SQL Editor** de Neon:
+
+   ```sql
+   UPDATE users SET is_admin = true WHERE email = 'correo@ejemplo.com';
+   ```
+
+Cada cambio que llega a `main` se publica solo cuando pasan las pruebas. Al arrancar se ejecutan las migraciones pendientes, que conservan los datos.
+
+Ten en cuenta los límites gratuitos:
+
+- Tras 15 minutos sin visitas, la aplicación se detiene. La siguiente visita tarda alrededor de un minuto.
+- Render permite 750 horas al mes entre todos los servicios gratuitos de la cuenta.
+- Neon ofrece 1 GB para la base de datos y 5 GB para las imágenes, y puede borrar los proyectos que pasen más de 90 días sin actividad.
+- `MAIL_MAILER=log` no envía correos: ni los del formulario de contacto ni los de recuperación de contraseña. Para enviarlos, configura las variables `MAIL_*` con un servidor que acepte el puerto 2525, porque Render bloquea los puertos 25, 465 y 587.
 
 ## Desarrollo
 
