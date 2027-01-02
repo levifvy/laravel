@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Providers\AppServiceProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Middleware\TrustProxies;
+use Illuminate\Http\Request;
 use Tests\TestCase;
 
 class MiddlewareTest extends TestCase
@@ -15,6 +16,7 @@ class MiddlewareTest extends TestCase
     protected function tearDown(): void
     {
         TrustProxies::flushState();
+        Request::setTrustedHosts([]);
 
         parent::tearDown();
     }
@@ -40,6 +42,17 @@ class MiddlewareTest extends TestCase
 
         $this->trust('*');
         $this->assertTrue(request()->isSecure());
+    }
+
+    public function test_production_only_answers_to_its_own_host(): void
+    {
+        config(['app.url' => 'https://football.example.com', 'app.trusted_proxies' => '*']);
+        (new AppServiceProvider($this->app))->boot();
+        $this->app['env'] = 'production';
+
+        $this->get('https://football.example.com/login')->assertOk();
+        $this->get('https://evil.example.org/login')->assertBadRequest();
+        $this->get('https://football.example.com/login', ['X-Forwarded-Host' => 'evil.example.org'])->assertBadRequest();
     }
 
     public function test_the_api_accepts_sixty_requests_per_minute(): void

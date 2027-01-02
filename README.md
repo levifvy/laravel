@@ -21,6 +21,7 @@ La interfaz está en inglés.
 - [Puntuación](#puntuación)
 - [Imágenes](#imágenes)
 - [API de noticias](#api-de-noticias)
+- [Despliegue](#despliegue)
 - [Desarrollo](#desarrollo)
 - [Estructura del proyecto](#estructura-del-proyecto)
 - [Licencia](#licencia)
@@ -51,7 +52,7 @@ La interfaz está en inglés.
 | --- | --- |
 | Servidor | PHP 8.4 o posterior, Laravel 13, Laravel Sanctum |
 | Interfaz | Blade, Tailwind CSS 4, Alpine.js, Vite 8 |
-| Base de datos | MySQL 8.4 o SQLite |
+| Base de datos | MySQL 8.4, MariaDB 10.11 o SQLite |
 | Calidad | PHPUnit 13, Laravel Pint, GitHub Actions |
 
 ## Instalación
@@ -108,7 +109,7 @@ Estas son las variables de `.env` que conviene revisar:
 
 La dirección que recibe los mensajes de contacto se define en `app/Http/Controllers/ContactUsController.php`. Cámbiala si despliegas tu propia copia.
 
-En producción, usa `APP_ENV=production` y `APP_DEBUG=false`.
+En producción, usa `APP_ENV=production` y `APP_DEBUG=false`. La aplicación solo responde en el dominio de `APP_URL` y sus subdominios.
 
 ## Permisos
 
@@ -246,6 +247,28 @@ Se aceptan JPG, PNG y WebP. El navegador las reduce a 800 píxeles antes de envi
 | `source` | Sí | Texto, hasta 255 caracteres |
 | `url` | Sí | URL que no se haya publicado antes |
 | `published_at` | No | Fecha |
+
+## Despliegue
+
+El plan gratuito de [alwaysdata](https://www.alwaysdata.com/es/) sirve para un uso personal, sin ánimo de lucro: incluye PHP, MariaDB, HTTPS y un disco de 1 GB que conserva las imágenes subidas. Hay que entrar en su panel al menos cada 120 días para que no suspendan la cuenta.
+
+La primera vez, en el panel de alwaysdata:
+
+1. En **Environment > PHP**, elige PHP 8.4 o posterior.
+2. En **Databases > MySQL**, crea la base de datos `CUENTA_football` y da todos los permisos a su usuario.
+3. En **Remote access > SSH/SFTP**, permite entrar con contraseña o añade tu clave pública.
+4. Entra por SSH e instala la aplicación. El script pide los datos de la base de datos y los guarda solo en el `.env` del servidor:
+
+   ```bash
+   ssh CUENTA@ssh-CUENTA.alwaysdata.net
+   git clone --depth 1 https://github.com/levifvy/Pitch_Bracket_Football.git football
+   cd football
+   bash scripts/deploy-alwaysdata.sh
+   ```
+
+5. En **Web > Sites**, crea un sitio de tipo PHP con la dirección `CUENTA.alwaysdata.net` y el directorio raíz `/football/public/`. En su pestaña **SSL**, marca **Force HTTPS**.
+
+Para publicar los cambios que lleguen a `main`, vuelve a ejecutar `bash scripts/deploy-alwaysdata.sh` en la carpeta `football` del servidor. Conserva los datos y las imágenes.
 
 ## Desarrollo
 

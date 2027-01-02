@@ -20,6 +20,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(SetLocale::class);
         $middleware->encryptCookies(except: ['locale']);
 
+        // Only the host of APP_URL and its subdomains, so nobody can get a password reset link that leads
+        // to another site. It isn't checked in the local environment
+        $middleware->trustHosts();
+
         // Which proxies are trusted depends on the configuration, which isn't loaded yet: see AppServiceProvider
         $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR |
             Request::HEADER_X_FORWARDED_HOST |
